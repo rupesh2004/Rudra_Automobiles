@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "643523932657",
+    "project_id": "rudra-automobiles",
+    "storage_bucket": "rudra-automobiles.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:643523932657:android:cc1abc4d5bbbc0b67e1450",
+        "android_client_info": {
+          "package_name": "com.example.rudra_autmobiles"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "643523932657-1udbuemeqb597fgtd0pst7qr0se2q6nk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYNVqUbe6VKppbCPvHrpJYF3Ea_zGa7dA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "643523932657-1udbuemeqb597fgtd0pst7qr0se2q6nk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
