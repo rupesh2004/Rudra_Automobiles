@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data'; // added for Uint8List
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -41,7 +42,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
     super.dispose();
   }
 
-  // ----- Image picker & compressor (using `image` package) -----
+  // ----- Image picker & compressor -----
   Future<void> _pickImages() async {
     final picker = ImagePicker();
     final picked = await picker.pickMultiImage(limit: 4 - _selectedImages.length);
@@ -84,8 +85,8 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
       // Reduce quality until ≤512KB
       while (size > 512 * 1024 && quality > 20) {
         quality -= 10;
-        // Re-decode and re-encode with lower quality
-        image = img.decodeImage(compressedBytes);
+        // ✅ FIX: convert to Uint8List
+        image = img.decodeImage(Uint8List.fromList(compressedBytes));
         if (image == null) break;
         compressedBytes = img.encodeJpg(image, quality: quality);
         size = compressedBytes.length;
@@ -93,7 +94,8 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
 
       // If still too large, resize further
       if (size > 512 * 1024) {
-        image = img.decodeImage(compressedBytes);
+        // ✅ FIX: convert to Uint8List
+        image = img.decodeImage(Uint8List.fromList(compressedBytes));
         if (image != null) {
           int newW = (image.width * 0.7).toInt();
           int newH = (image.height * 0.7).toInt();
@@ -114,21 +116,23 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
     }
   }
 
-  // ----- Upload to Cloudinary -----
-  Future<void> _uploadImages() async {
-    if (_selectedImages.isEmpty) return;
+  // ----- Upload to Cloudinary (returns true on success) -----
+  Future<bool> _uploadImages() async {
+    if (_selectedImages.isEmpty) return true; // nothing to upload
     setState(() => _isLoading = true);
 
     final cloudinary = CloudinaryService();
     final urls = <String>[];
 
     try {
+      // Sanitize folder name (remove spaces)
+      final folder = 'services/${widget.vehicleId.replaceAll(' ', '')}';
       for (var file in _selectedImages) {
         final bytes = await file.readAsBytes();
         final url = await cloudinary.uploadImage(
           bytes,
           file.path.split('/').last,
-          folder: 'services/${widget.vehicleId}',
+          folder: folder,
         );
         urls.add(url);
       }
@@ -137,11 +141,13 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
         _selectedImages.clear();
         _isLoading = false;
       });
+      return true;
     } catch (e) {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Upload error: $e'), backgroundColor: Colors.red),
       );
+      return false;
     }
   }
 
@@ -175,8 +181,8 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
 
     // Upload images if any
     if (_selectedImages.isNotEmpty) {
-      await _uploadImages();
-      if (_isLoading) return; // error happened
+      final success = await _uploadImages();
+      if (!success) return; // upload failed, abort
     }
 
     final service = Service(

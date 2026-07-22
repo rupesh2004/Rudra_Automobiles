@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rudra_autmobiles/features/services/screens/add_service_screen.dart';
 import '../../services/widgets/service_list_widget.dart';
+import '../../services/screens/add_service_screen.dart';
 import '../models/vehicle_model.dart';
 import '../providers/vehicle_provider.dart';
 
@@ -21,6 +21,9 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      setState(() {}); // rebuild FAB when tab changes
+    });
   }
 
   @override
@@ -51,9 +54,7 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-          // Tab 1: Vehicle & Customer details
           _buildDetailsTab(context, customerAsync),
-          // Tab 2: Service history
           ServiceListWidget(vehicleId: widget.vehicle.id),
         ],
       ),
@@ -71,6 +72,7 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen>
               label: const Text('Add Service'),
             )
           : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
