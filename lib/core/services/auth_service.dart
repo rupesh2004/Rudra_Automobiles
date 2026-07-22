@@ -8,9 +8,9 @@ class AuthService {
   Stream<firebase_auth.User?> get authStateChanges => _auth.authStateChanges();
 
   Future<firebase_auth.UserCredential> signInWithEmailPassword(
-      String email,
-      String password,
-      ) async {
+    String email,
+    String password,
+  ) async {
     return await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
@@ -32,7 +32,7 @@ class AuthService {
     // Update display name
     await credential.user?.updateDisplayName(name);
 
-    // Store user data in Firestore with mobile
+    // Store user data in Firestore
     await _firestore.collection('users').doc(credential.user!.uid).set({
       'uid': credential.user!.uid,
       'name': name,
@@ -41,6 +41,7 @@ class AuthService {
       'createdAt': FieldValue.serverTimestamp(),
     });
 
+    print('✅ User document created for ${credential.user!.uid}');
     return credential;
   }
 

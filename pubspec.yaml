@@ -17,10 +17,12 @@ dependencies:
   flutter_dotenv: ^6.0.1
   flutter_riverpod: ^3.3.2
   go_router: ^17.3.0
-  # We'll add freezed/json when needed later
-  # freezed_annotation: ^3.1.0
-  # json_annotation: ^4.12.0
   flutter_svg: ^2.3.0
+  intl: ^0.19.0
+  stylish_bottom_bar: ^1.1.1
+  image_picker: ^1.0.4
+  image: ^4.0.17   
+  path_provider: ^2.1.0
 
 dev_dependencies:
   flutter_test:
