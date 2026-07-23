@@ -20,19 +20,19 @@ class ServiceListWidget extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.history, size: 80, color: theme.colorScheme.primary.withOpacity(0.3)),
+                Icon(Icons.history, size: 80, color: theme.colorScheme.primary.withValues(alpha: 0.3)),
                 const SizedBox(height: 16),
                 Text(
                   'No services recorded yet.',
                   style: theme.textTheme.headlineSmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Tap the + button to add a service.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.4),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                   ),
                 ),
               ],
@@ -49,7 +49,7 @@ class ServiceListWidget extends ConsumerWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
                   child: Text(
                     DateFormat('dd').format(service.dateArrival),
                     style: TextStyle(color: theme.colorScheme.primary),

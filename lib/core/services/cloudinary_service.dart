@@ -22,7 +22,7 @@ class CloudinaryService {
     final formData = FormData.fromMap({
       'file': MultipartFile.fromBytes(imageBytes, filename: fileName),
       'upload_preset': uploadPreset,
-      if (folder != null) 'folder': folder,
+      'folder': ?folder,
     });
 
     try {

@@ -4,7 +4,7 @@
     <!-- ✅ Storage permissions for saving images -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- For Android 13+ (optional but safe) -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 

@@ -73,9 +73,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              theme.colorScheme.primary.withOpacity(0.15),
+              theme.colorScheme.primary.withValues(alpha: 0.15),
               theme.colorScheme.surface,
-              theme.colorScheme.secondary.withOpacity(0.05),
+              theme.colorScheme.secondary.withValues(alpha: 0.05),
             ],
             stops: const [0.0, 0.5, 1.0],
           ),
@@ -99,10 +99,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: theme.colorScheme.primary.withOpacity(0.1),
+                          color: theme.colorScheme.primary.withValues(alpha: 0.1),
                           boxShadow: [
                             BoxShadow(
-                              color: theme.colorScheme.primary.withOpacity(0.2),
+                              color: theme.colorScheme.primary.withValues(alpha: 0.2),
                               blurRadius: 30,
                               spreadRadius: 5,
                             ),
@@ -139,15 +139,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                       // Glass card
                       Container(
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surface.withOpacity(0.85),
+                          color: theme.colorScheme.surface.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color: theme.colorScheme.primary.withOpacity(0.1),
+                            color: theme.colorScheme.primary.withValues(alpha: 0.1),
                             width: 1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
+                              color: Colors.black.withValues(alpha: 0.04),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -174,14 +174,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -205,7 +205,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                     labelStyle: theme.textTheme.bodyMedium
                                         ?.copyWith(
                                       color: theme.colorScheme.onSurface
-                                          .withOpacity(0.8),
+                                          .withValues(alpha: 0.8),
                                     ),
                                   ),
                                   validator: (value) {
@@ -236,14 +236,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -267,7 +267,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                     labelStyle: theme.textTheme.bodyMedium
                                         ?.copyWith(
                                       color: theme.colorScheme.onSurface
-                                          .withOpacity(0.8),
+                                          .withValues(alpha: 0.8),
                                     ),
                                   ),
                                   validator: (value) {
@@ -299,14 +299,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -330,7 +330,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                     labelStyle: theme.textTheme.bodyMedium
                                         ?.copyWith(
                                       color: theme.colorScheme.onSurface
-                                          .withOpacity(0.8),
+                                          .withValues(alpha: 0.8),
                                     ),
                                   ),
                                   validator: (value) {
@@ -376,14 +376,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -407,7 +407,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                     labelStyle: theme.textTheme.bodyMedium
                                         ?.copyWith(
                                       color: theme.colorScheme.onSurface
-                                          .withOpacity(0.8),
+                                          .withValues(alpha: 0.8),
                                     ),
                                   ),
                                   validator: (value) {
@@ -452,14 +452,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: BorderSide(
                                         color: theme.colorScheme.outline
-                                            .withOpacity(0.2),
+                                            .withValues(alpha: 0.2),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
@@ -483,7 +483,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                     labelStyle: theme.textTheme.bodyMedium
                                         ?.copyWith(
                                       color: theme.colorScheme.onSurface
-                                          .withOpacity(0.8),
+                                          .withValues(alpha: 0.8),
                                     ),
                                   ),
                                   validator: (value) {
@@ -541,7 +541,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                                       vertical: 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.red.withOpacity(0.08),
+                                      color: Colors.red.withValues(alpha: 0.08),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
@@ -566,7 +566,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                             'Already have an account?',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurface
-                                  .withOpacity(0.7),
+                                  .withValues(alpha: 0.7),
                             ),
                           ),
                           TextButton(

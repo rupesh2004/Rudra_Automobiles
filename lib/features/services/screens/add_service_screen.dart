@@ -28,8 +28,8 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
   DateTime _dateArrival = DateTime.now();
   DateTime? _dateDeparture;
 
-  List<Part> _parts = [];
-  List<File> _selectedImages = [];
+  final List<Part> _parts = [];
+  final List<File> _selectedImages = [];
   List<String> _uploadedImageUrls = [];
 
   bool _isLoading = false;
@@ -46,7 +46,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
   Future<void> _pickImages() async {
     final picker = ImagePicker();
     final picked = await picker.pickMultiImage(limit: 4 - _selectedImages.length);
-    if (picked == null || picked.isEmpty) return;
+    if (picked.isEmpty) return;
 
     final compressedFiles = <File>[];
     for (var xFile in picked) {
