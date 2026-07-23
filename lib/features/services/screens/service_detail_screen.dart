@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:open_file/open_file.dart';
 import '../models/service_model.dart';
 
 class ServiceDetailScreen extends StatelessWidget {
@@ -70,7 +70,11 @@ class ServiceDetailScreen extends StatelessWidget {
                       scrollDirection: Axis.horizontal,
                       itemCount: service.imageUrls.length,
                       itemBuilder: (ctx, i) => GestureDetector(
-                        onTap: () => _showFullScreenImage(context, service.imageUrls[i]),
+                        onTap: () => _showFullScreenImage(
+                          context,
+                          service.imageUrls,
+                          i,
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
                           child: ClipRRect(
@@ -119,11 +123,14 @@ class ServiceDetailScreen extends StatelessWidget {
     );
   }
 
-  void _showFullScreenImage(BuildContext context, String imageUrl) {
+  void _showFullScreenImage(BuildContext context, List<String> images, int initialIndex) {
     showDialog(
       context: context,
       barrierDismissible: true,
-      builder: (ctx) => FullScreenImageViewer(imageUrl: imageUrl),
+      builder: (ctx) => FullScreenImageViewer(
+        images: images,
+        initialIndex: initialIndex,
+      ),
     );
   }
 
@@ -169,17 +176,37 @@ class ServiceDetailScreen extends StatelessWidget {
   }
 }
 
-// ----- Full‑screen image viewer with Close and Save (download to device) -----
+// ----- Full‑screen image viewer with swipe + Open (Save to Gallery) -----
 class FullScreenImageViewer extends StatefulWidget {
-  final String imageUrl;
-  const FullScreenImageViewer({super.key, required this.imageUrl});
+  final List<String> images;
+  final int initialIndex;
+  const FullScreenImageViewer({
+    super.key,
+    required this.images,
+    required this.initialIndex,
+  });
 
   @override
   State<FullScreenImageViewer> createState() => _FullScreenImageViewerState();
 }
 
 class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
+  late PageController _pageController;
+  late int _currentIndex;
   bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,26 +217,53 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
         color: Colors.black,
         child: Stack(
           children: [
-            Center(
-              child: InteractiveViewer(
-                panEnabled: true,
-                scaleEnabled: true,
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: Image.network(
-                  widget.imageUrl,
-                  fit: BoxFit.contain,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return const Center(child: CircularProgressIndicator());
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(Icons.error, color: Colors.white, size: 64);
-                  },
+            PageView.builder(
+              controller: _pageController,
+              itemCount: widget.images.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                return Center(
+                  child: InteractiveViewer(
+                    panEnabled: true,
+                    scaleEnabled: true,
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: Image.network(
+                      widget.images[index],
+                      fit: BoxFit.contain,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return const Center(child: CircularProgressIndicator());
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(Icons.error, color: Colors.white, size: 64);
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+            // Image counter
+            Positioned(
+              top: 40,
+              left: 16,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${_currentIndex + 1} / ${widget.images.length}',
+                  style: const TextStyle(color: Colors.white),
                 ),
               ),
             ),
-            // Close button (top‑right)
+            // Close button
             Positioned(
               top: 40,
               right: 16,
@@ -218,20 +272,20 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 onPressed: () => Navigator.pop(context),
               ),
             ),
-            // Save button (bottom‑right)
+            // Save / Open button
             Positioned(
               bottom: 40,
               right: 16,
               child: FloatingActionButton.extended(
-                onPressed: _isSaving ? null : () => _saveImageToGallery(context),
+                onPressed: _isSaving ? null : () => _saveAndOpenImage(context),
                 icon: _isSaving
                     ? const SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
-                    : const Icon(Icons.save_alt),
-                label: _isSaving ? const Text('Saving...') : const Text('Save'),
+                    : const Icon(Icons.open_in_browser),
+                label: _isSaving ? const Text('Saving...') : const Text('Open & Save'),
                 backgroundColor: Colors.blue,
               ),
             ),
@@ -241,25 +295,13 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
     );
   }
 
-  Future<void> _saveImageToGallery(BuildContext context) async {
+  Future<void> _saveAndOpenImage(BuildContext context) async {
     setState(() => _isSaving = true);
 
     try {
-      // 1. Request storage permission (Android)
-      if (Platform.isAndroid) {
-        final status = await Permission.storage.request();
-        if (!status.isGranted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Storage permission denied. Cannot save image.')),
-          );
-          setState(() => _isSaving = false);
-          return;
-        }
-      }
-
-      // 2. Download the image bytes
+      final imageUrl = widget.images[_currentIndex];
       final response = await Dio().get(
-        widget.imageUrl,
+        imageUrl,
         options: Options(responseType: ResponseType.bytes),
       );
 
@@ -267,23 +309,26 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
         throw Exception('Failed to download image');
       }
 
-      // 3. Get the external storage directory (or app's documents if external not available)
-      Directory? dir;
-      if (Platform.isAndroid) {
-        dir = await getExternalStorageDirectory(); // typically /storage/emulated/0/Android/data/...
-        // For user-accessible downloads, we need to use a different path – we'll use the app's files dir.
-      }
-      // Use app's document directory (accessible via file manager on Android 11+ if using scoped storage)
-      final appDir = await getApplicationDocumentsDirectory();
+      // Save to a temporary file
+      final tempDir = await getTemporaryDirectory();
       final fileName = 'service_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final savedFile = File('${appDir.path}/$fileName');
-      await savedFile.writeAsBytes(response.data as List<int>);
+      final file = File('${tempDir.path}/$fileName');
+      await file.writeAsBytes(response.data as List<int>);
 
-      // 4. Show success
+      // Open the file with the default gallery app
+      final result = await OpenFile.open(file.path);
+
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Image saved to ${savedFile.path}')),
-      );
+
+      if (result.type == ResultType.done) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Image opened – you can save it from the gallery')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the image.'), backgroundColor: Colors.red),
+        );
+      }
     } catch (e) {
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
