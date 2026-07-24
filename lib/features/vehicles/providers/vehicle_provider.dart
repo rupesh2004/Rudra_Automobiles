@@ -60,3 +60,13 @@ final customerByIdProvider =
     return null;
   }
 });
+
+final vehicleByIdProvider = FutureProvider.family<Vehicle?, String>((ref, vehicleId) async {
+  if (vehicleId.isEmpty) return null;
+  final firestore = FirebaseFirestore.instance;
+  final doc = await firestore.collection('vehicles').doc(vehicleId).get();
+  if (doc.exists) {
+    return Vehicle.fromFirestore(doc.data()!, doc.id);
+  }
+  return null;
+});

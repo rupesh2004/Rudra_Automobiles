@@ -1,18 +1,33 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
+import 'package:rudra_autmobiles/features/vehicles/models/vehicle_model.dart';
+import '../../../core/services/pdf_service.dart';
+import '../../../features/vehicles/providers/vehicle_provider.dart';
 import '../models/service_model.dart';
+import '../providers/service_provider.dart';
 
-class ServiceDetailScreen extends StatelessWidget {
+class ServiceDetailScreen extends ConsumerStatefulWidget {
   final Service service;
   const ServiceDetailScreen({super.key, required this.service});
 
   @override
+  ConsumerState<ServiceDetailScreen> createState() => _ServiceDetailScreenState();
+}
+
+class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
+  bool _isGeneratingInvoice = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    // Fetch vehicle first
+    final vehicleAsync = ref.watch(vehicleByIdProvider(widget.service.vehicleId));
 
     return Scaffold(
       appBar: AppBar(
@@ -29,23 +44,23 @@ class ServiceDetailScreen extends StatelessWidget {
               context,
               title: 'Service Information',
               children: [
-                _buildInfoRow('Date Arrival', DateFormat('dd/MM/yyyy').format(service.dateArrival)),
-                _buildInfoRow('Date Departure', service.dateDeparture != null
-                    ? DateFormat('dd/MM/yyyy').format(service.dateDeparture!)
+                _buildInfoRow('Date Arrival', DateFormat('dd/MM/yyyy').format(widget.service.dateArrival)),
+                _buildInfoRow('Date Departure', widget.service.dateDeparture != null
+                    ? DateFormat('dd/MM/yyyy').format(widget.service.dateDeparture!)
                     : 'N/A'),
-                _buildInfoRow('Work Done', service.workDone),
-                _buildInfoRow('Labour Charges', '₹${service.labourCharges.toStringAsFixed(2)}'),
-                _buildInfoRow('Total', '₹${service.total.toStringAsFixed(2)}'),
-                if (service.remarks != null && service.remarks!.isNotEmpty)
-                  _buildInfoRow('Remarks', service.remarks!),
+                _buildInfoRow('Work Done', widget.service.workDone),
+                _buildInfoRow('Labour Charges', '₹${widget.service.labourCharges.toStringAsFixed(2)}'),
+                _buildInfoRow('Total', '₹${widget.service.total.toStringAsFixed(2)}'),
+                if (widget.service.remarks != null && widget.service.remarks!.isNotEmpty)
+                  _buildInfoRow('Remarks', widget.service.remarks!),
               ],
             ),
             const SizedBox(height: 16),
-            if (service.parts.isNotEmpty)
+            if (widget.service.parts.isNotEmpty)
               _buildInfoCard(
                 context,
                 title: 'Parts Used',
-                children: service.parts.map((p) {
+                children: widget.service.parts.map((p) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
@@ -59,7 +74,7 @@ class ServiceDetailScreen extends StatelessWidget {
                 }).toList(),
               ),
             const SizedBox(height: 16),
-            if (service.imageUrls.isNotEmpty)
+            if (widget.service.imageUrls.isNotEmpty)
               _buildInfoCard(
                 context,
                 title: 'Images (tap to view full screen)',
@@ -68,11 +83,11 @@ class ServiceDetailScreen extends StatelessWidget {
                     height: 150,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
-                      itemCount: service.imageUrls.length,
+                      itemCount: widget.service.imageUrls.length,
                       itemBuilder: (ctx, i) => GestureDetector(
                         onTap: () => _showFullScreenImage(
                           context,
-                          service.imageUrls,
+                          widget.service.imageUrls,
                           i,
                         ),
                         child: Padding(
@@ -80,7 +95,7 @@ class ServiceDetailScreen extends StatelessWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(8),
                             child: Image.network(
-                              service.imageUrls[i],
+                              widget.service.imageUrls[i],
                               width: 150,
                               fit: BoxFit.cover,
                               loadingBuilder: (context, child, loadingProgress) {
@@ -111,18 +126,21 @@ class ServiceDetailScreen extends StatelessWidget {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Print bill feature coming soon!')),
-          );
-        },
-        icon: const Icon(Icons.print),
-        label: const Text('Print Bill'),
-      ),
+      floatingActionButton: _isGeneratingInvoice
+          ? const FloatingActionButton(
+              onPressed: null,
+              child: CircularProgressIndicator(color: Colors.white),
+            )
+          : FloatingActionButton.extended(
+              onPressed: () => _generateAndOpenInvoice(context, vehicleAsync),
+              icon: const Icon(Icons.receipt_long),
+              label: const Text('Invoice'),
+              backgroundColor: theme.colorScheme.primary,
+            ),
     );
   }
 
+  // --- Full‑screen image viewer (unchanged) ---
   void _showFullScreenImage(BuildContext context, List<String> images, int initialIndex) {
     showDialog(
       context: context,
@@ -134,6 +152,75 @@ class ServiceDetailScreen extends StatelessWidget {
     );
   }
 
+  // --- Invoice generation & open ---
+  Future<void> _generateAndOpenInvoice(BuildContext context, AsyncValue<Vehicle?> vehicleAsync) async {
+    setState(() => _isGeneratingInvoice = true);
+
+    try {
+      // 1. Get vehicle
+      final vehicle = vehicleAsync.value;
+      if (vehicle == null) {
+        throw Exception('Vehicle not found.');
+      }
+
+      // 2. Fetch customer using vehicle's customerId
+      final customer = await ref.read(customerByIdProvider(vehicle.customerId).future);
+
+      if (customer == null) {
+        throw Exception('Customer not found.');
+      }
+
+      // 3. Prepare parts list for PDF
+      final partsList = widget.service.parts.map((p) {
+        return {
+          'name': p.name,
+          'quantity': p.quantity,
+          'price': p.price,
+        };
+      }).toList();
+
+      // 4. Generate invoice number
+      final timestamp = DateTime.now().millisecondsSinceEpoch % 10000;
+      final invoiceNumber = 'INV-${DateTime.now().year}-${timestamp.toString().padLeft(4, '0')}';
+
+      // 5. Build PDF
+      final file = await PdfService.generateInvoice(
+        invoiceNumber: invoiceNumber,
+        date: DateTime.now(),
+        garageName: 'Rudra Automobiles',
+        garageAddress: 'Nearshiva Ganga cement pipe factory, Haroli, Maharashtra 416419',
+        garagePhone: '08888069460',
+        customerName: customer['name'] ?? 'N/A',
+        customerPhone: customer['phone'] ?? 'N/A',
+        customerAddress: customer['address'] ?? 'N/A',
+        vehicleNumber: vehicle.carNumber,
+        vehicleMake: vehicle.make ?? 'N/A',
+        vehicleModel: vehicle.model ?? 'N/A',
+        workDone: widget.service.workDone,
+        parts: partsList,
+        labourCharges: widget.service.labourCharges,
+        total: widget.service.total,
+        remarks: widget.service.remarks,
+      );
+
+      // 6. Open the PDF with the default viewer
+      final result = await OpenFile.open(file.path);
+      if (result.type != ResultType.done) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the invoice.'), backgroundColor: Colors.orange),
+        );
+      }
+
+      setState(() => _isGeneratingInvoice = false);
+    } catch (e) {
+      setState(() => _isGeneratingInvoice = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error generating invoice: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  // --- UI helpers (unchanged) ---
   Widget _buildInfoCard(BuildContext context, {required String title, required List<Widget> children}) {
     final theme = Theme.of(context);
     return Card(
@@ -176,7 +263,7 @@ class ServiceDetailScreen extends StatelessWidget {
   }
 }
 
-// ----- Full‑screen image viewer with swipe + Open (Save to Gallery) -----
+// ----- Full‑screen image viewer (unchanged) -----
 class FullScreenImageViewer extends StatefulWidget {
   final List<String> images;
   final int initialIndex;
@@ -247,7 +334,6 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 );
               },
             ),
-            // Image counter
             Positioned(
               top: 40,
               left: 16,
@@ -263,7 +349,6 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 ),
               ),
             ),
-            // Close button
             Positioned(
               top: 40,
               right: 16,
@@ -272,7 +357,6 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 onPressed: () => Navigator.pop(context),
               ),
             ),
-            // Save / Open button
             Positioned(
               bottom: 40,
               right: 16,
@@ -309,13 +393,11 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
         throw Exception('Failed to download image');
       }
 
-      // Save to a temporary file
       final tempDir = await getTemporaryDirectory();
       final fileName = 'service_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final file = File('${tempDir.path}/$fileName');
       await file.writeAsBytes(response.data as List<int>);
 
-      // Open the file with the default gallery app
       final result = await OpenFile.open(file.path);
 
       setState(() => _isSaving = false);
