@@ -10,6 +10,7 @@ import '../../../core/services/pdf_service.dart';
 import '../../../features/vehicles/providers/vehicle_provider.dart';
 import '../models/service_model.dart';
 import '../providers/service_provider.dart';
+import 'edit_service_screen.dart';
 
 class ServiceDetailScreen extends ConsumerStatefulWidget {
   final Service service;
@@ -25,8 +26,6 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    // Fetch vehicle first
     final vehicleAsync = ref.watch(vehicleByIdProvider(widget.service.vehicleId));
 
     return Scaffold(
@@ -34,6 +33,22 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
         title: const Text('Service Detail'),
         backgroundColor: theme.colorScheme.surface,
         foregroundColor: theme.colorScheme.onSurface,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () async {
+              final result = await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EditServiceScreen(service: widget.service),
+                ),
+              );
+              if (result == true) {
+                setState(() {});
+              }
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -140,7 +155,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     );
   }
 
-  // --- Full‑screen image viewer (unchanged) ---
+  // --- Full‑screen image viewer ---
   void _showFullScreenImage(BuildContext context, List<String> images, int initialIndex) {
     showDialog(
       context: context,
@@ -157,20 +172,16 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     setState(() => _isGeneratingInvoice = true);
 
     try {
-      // 1. Get vehicle
       final vehicle = vehicleAsync.value;
       if (vehicle == null) {
         throw Exception('Vehicle not found.');
       }
 
-      // 2. Fetch customer using vehicle's customerId
       final customer = await ref.read(customerByIdProvider(vehicle.customerId).future);
-
       if (customer == null) {
         throw Exception('Customer not found.');
       }
 
-      // 3. Prepare parts list for PDF
       final partsList = widget.service.parts.map((p) {
         return {
           'name': p.name,
@@ -179,11 +190,9 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
         };
       }).toList();
 
-      // 4. Generate invoice number
       final timestamp = DateTime.now().millisecondsSinceEpoch % 10000;
       final invoiceNumber = 'INV-${DateTime.now().year}-${timestamp.toString().padLeft(4, '0')}';
 
-      // 5. Build PDF
       final file = await PdfService.generateInvoice(
         invoiceNumber: invoiceNumber,
         date: DateTime.now(),
@@ -203,7 +212,6 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
         remarks: widget.service.remarks,
       );
 
-      // 6. Open the PDF with the default viewer
       final result = await OpenFile.open(file.path);
       if (result.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -220,7 +228,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
     }
   }
 
-  // --- UI helpers (unchanged) ---
+  // --- UI helpers ---
   Widget _buildInfoCard(BuildContext context, {required String title, required List<Widget> children}) {
     final theme = Theme.of(context);
     return Card(
@@ -263,7 +271,7 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
   }
 }
 
-// ----- Full‑screen image viewer (unchanged) -----
+// ----- Full‑screen image viewer -----
 class FullScreenImageViewer extends StatefulWidget {
   final List<String> images;
   final int initialIndex;

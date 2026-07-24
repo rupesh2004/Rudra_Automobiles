@@ -27,6 +27,17 @@ class ServiceNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  // ✅ Update service
+  Future<void> updateService(Service service) async {
+    state = const AsyncValue.loading();
+    try {
+      await _repository.updateService(service);
+      state = const AsyncValue.data(null);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+    }
+  }
+
   Future<void> deleteService(String id) async {
     state = const AsyncValue.loading();
     try {

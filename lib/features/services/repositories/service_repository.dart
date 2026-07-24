@@ -21,6 +21,14 @@ class ServiceRepository {
     await _firestore.collection('services').add(service.toFirestore());
   }
 
+  // ✅ Update service
+  Future<void> updateService(Service service) async {
+    await _firestore
+        .collection('services')
+        .doc(service.id)
+        .update(service.toFirestore());
+  }
+
   Future<void> deleteService(String id) async {
     await _firestore.collection('services').doc(id).delete();
   }
