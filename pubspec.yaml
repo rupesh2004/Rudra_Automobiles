@@ -37,6 +37,7 @@ dependencies:
   crypto: ^3.0.3
   photo_view: ^0.14.0
   google_fonts: ^6.1.0
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:
@@ -48,3 +49,4 @@ flutter:
   assets:
     - .env
     - assets/images/logo.png
+    - assets/images/owner_logo.png

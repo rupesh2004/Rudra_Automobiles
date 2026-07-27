@@ -8,16 +8,25 @@ import '../../../core/constants/admin_constants.dart';
 import '../../../core/models/app_user_model.dart';
 import '../providers/access_manager_provider.dart';
 
-class AccessManagerScreen extends ConsumerWidget {
+class AccessManagerScreen extends ConsumerStatefulWidget {
   const AccessManagerScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccessManagerScreen> createState() =>
+      _AccessManagerScreenState();
+}
+
+class _AccessManagerScreenState extends ConsumerState<AccessManagerScreen> {
+  String _searchQuery = '';
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final usersAsync = ref.watch(allUsersStreamProvider);
     final actionState = ref.watch(accessManagerActionProvider);
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
 
+    // Snackbar listeners
     ref.listen(accessManagerActionProvider, (previous, next) {
       if (next.successMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -41,6 +50,7 @@ class AccessManagerScreen extends ConsumerWidget {
         title: const Text('Access Manager'),
         backgroundColor: theme.colorScheme.surface,
         foregroundColor: theme.colorScheme.onSurface,
+        elevation: 0,
       ),
       body: usersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -61,7 +71,7 @@ class AccessManagerScreen extends ConsumerWidget {
                   error.toString(),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
                 ),
               ],
@@ -78,32 +88,71 @@ class AccessManagerScreen extends ConsumerWidget {
             );
           }
 
+          // Filter users
+          final filteredUsers = users.where((user) {
+            final query = _searchQuery.toLowerCase();
+            return user.name.toLowerCase().contains(query) ||
+                user.email.toLowerCase().contains(query) ||
+                user.mobile.contains(query);
+          }).toList();
+
           return Stack(
             children: [
-              ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                itemCount: users.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final user = users[index];
-                  final isSelf = user.uid == currentUid;
-                  final isProtected = isSuperAdminEmail(user.email) || isSelf;
+              // Main content
+              Column(
+                children: [
+                  // Search Bar
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: TextField(
+                      decoration: InputDecoration(
+                        hintText: 'Search by name, email, or phone...',
+                        prefixIcon: Icon(Icons.search, color: theme.colorScheme.primary),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: theme.colorScheme.surfaceVariant,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value.trim();
+                        });
+                      },
+                    ),
+                  ),
+                  // User List
+                  Expanded(
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                      itemCount: filteredUsers.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final user = filteredUsers[index];
+                        final isSelf = user.uid == currentUid;
+                        final isProtected = isSuperAdminEmail(user.email) || isSelf;
 
-                  return _UserCard(
-                    user: user,
-                    isProtected: isProtected,
-                    onRevoke: isProtected || !user.isActive
-                        ? null
-                        : () => _confirmRevoke(context, ref, user),
-                    onRestore: isProtected || user.isActive
-                        ? null
-                        : () => _confirmRestore(context, ref, user),
-                    onDelete: isProtected
-                        ? null
-                        : () => _confirmDelete(context, ref, user),
-                  );
-                },
+                        return _UserCard(
+                          user: user,
+                          isProtected: isProtected,
+                          onRevoke: isProtected || !user.isActive
+                              ? null
+                              : () => _confirmRevoke(context, ref, user),
+                          onRestore: isProtected || user.isActive
+                              ? null
+                              : () => _confirmRestore(context, ref, user),
+                          onDelete: isProtected
+                              ? null
+                              : () => _confirmDelete(context, ref, user),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
+              // Loading overlay
               if (actionState.isLoading)
                 Container(
                   color: Colors.black26,
@@ -116,6 +165,7 @@ class AccessManagerScreen extends ConsumerWidget {
     );
   }
 
+  // ---- Confirmation Dialogs ----
   Future<void> _confirmRevoke(
     BuildContext context,
     WidgetRef ref,
@@ -188,7 +238,7 @@ class AccessManagerScreen extends ConsumerWidget {
         title: const Text('Permanently Delete User'),
         content: Text(
           'Permanently delete ${user.name} (${user.email})?\n\n'
-          'This action cannot be undone. Their account will be removed from Firebase Auth and Firestore.',
+          'This action cannot be undone. Their account will be removed from entire database.',
         ),
         actions: [
           TextButton(
@@ -212,6 +262,7 @@ class AccessManagerScreen extends ConsumerWidget {
   }
 }
 
+// ----- Enhanced User Card (unchanged) -----
 class _UserCard extends StatelessWidget {
   final AppUser user;
   final bool isProtected;
@@ -233,12 +284,9 @@ class _UserCard extends StatelessWidget {
     final dateFormat = DateFormat('dd MMM yyyy');
 
     return Card(
-      elevation: 0,
+      elevation: 2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.15),
-        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -248,13 +296,18 @@ class _UserCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  radius: 28,
+                  backgroundColor: theme.colorScheme.primary.withOpacity(0.12),
                   child: Text(
                     user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                    style: TextStyle(color: theme.colorScheme.primary),
+                    style: TextStyle(
+                      color: theme.colorScheme.primary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +321,7 @@ class _UserCard extends StatelessWidget {
                       Text(
                         user.email,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                          color: theme.colorScheme.onSurface.withOpacity(0.7),
                         ),
                       ),
                     ],
@@ -279,29 +332,48 @@ class _UserCard extends StatelessWidget {
             ),
             if (user.mobile.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                user.mobile,
-                style: theme.textTheme.bodySmall,
+              Row(
+                children: [
+                  Icon(Icons.phone, size: 16, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                  const SizedBox(width: 8),
+                  Text(
+                    user.mobile,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ),
             ],
             if (user.createdAt != null) ...[
               const SizedBox(height: 4),
-              Text(
-                'Joined ${dateFormat.format(user.createdAt!)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
+              Row(
+                children: [
+                  Icon(Icons.calendar_today, size: 16, color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Joined ${dateFormat.format(user.createdAt!)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    ),
+                  ),
+                ],
               ),
             ],
             if (isProtected) ...[
               const SizedBox(height: 12),
-              Text(
-                isSuperAdminEmail(user.email)
-                    ? 'Super admin account — protected'
-                    : 'Your account — protected',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w500,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  isSuperAdminEmail(user.email)
+                      ? '🔒 Super Admin (protected)'
+                      : '🔒 Your account (protected)',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -315,13 +387,27 @@ class _UserCard extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: onRevoke,
                       icon: const Icon(Icons.block, size: 18),
-                      label: const Text('Revoke Access'),
+                      label: const Text('Revoke'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                        side: BorderSide(color: theme.colorScheme.error),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
                     ),
                   if (onRestore != null)
                     OutlinedButton.icon(
                       onPressed: onRestore,
                       icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: const Text('Restore Access'),
+                      label: const Text('Restore'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.green,
+                        side: const BorderSide(color: Colors.green),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
                     ),
                   if (onDelete != null)
                     OutlinedButton.icon(
@@ -329,9 +415,12 @@ class _UserCard extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
                         side: const BorderSide(color: Colors.red),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
                       ),
                       icon: const Icon(Icons.delete_forever, size: 18),
-                      label: const Text('Delete Permanently'),
+                      label: const Text('Delete'),
                     ),
                 ],
               ),
@@ -343,6 +432,7 @@ class _UserCard extends StatelessWidget {
   }
 }
 
+// ----- Status Chip (unchanged) -----
 class _StatusChip extends StatelessWidget {
   final AppUser user;
 
@@ -350,6 +440,7 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     if (isSuperAdminEmail(user.email)) {
       return _chip(context, 'Super Admin', Colors.deepPurple);
     }
@@ -360,51 +451,73 @@ class _StatusChip extends StatelessWidget {
   }
 
   Widget _chip(BuildContext context, String label, Color color) {
+    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withOpacity(0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-            ),
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
 }
 
+// ----- Access Denied Screen (unchanged) -----
 class AccessDeniedScreen extends StatelessWidget {
   const AccessDeniedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Access Denied')),
+      appBar: AppBar(
+        title: const Text('Access Denied'),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.lock_outline, size: 64),
+              Icon(
+                Icons.lock_outline,
+                size: 64,
+                color: theme.colorScheme.error,
+              ),
               const SizedBox(height: 16),
               Text(
                 'Access Denied',
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Only $superAdminEmail can manage user access.',
                 textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                ),
               ),
               const SizedBox(height: 24),
-              FilledButton(
+              FilledButton.icon(
                 onPressed: () => context.go('/dashboard'),
-                child: const Text('Back to Dashboard'),
+                icon: const Icon(Icons.dashboard),
+                label: const Text('Back to Dashboard'),
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                ),
               ),
             ],
           ),

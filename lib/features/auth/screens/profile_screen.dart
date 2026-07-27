@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import 'edit_profile_screen.dart';
@@ -238,7 +239,6 @@ class ProfileScreen extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Password reset link sent to your email!')),
         );
-        // ✅ Stay on the profile page – no navigation
       }
     } catch (e) {
       if (context.mounted) {
@@ -269,7 +269,10 @@ class ProfileScreen extends ConsumerWidget {
     );
     if (confirmed == true) {
       await ref.read(authStateProvider.notifier).signOut();
-      // The router will automatically redirect to login screen
+      // ✅ Force navigation to login
+      if (context.mounted) {
+        context.go('/login');
+      }
     }
   }
 }

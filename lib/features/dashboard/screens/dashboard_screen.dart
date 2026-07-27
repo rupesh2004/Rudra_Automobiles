@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rudra_autmobiles/features/about/screens/about_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/screens/profile_screen.dart';
 import '../../vehicles/widgets/vehicle_list.dart';
@@ -47,7 +48,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   hintStyle: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
-                  prefixIcon: Icon(Icons.search, color: theme.colorScheme.primary),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
                 onChanged: (value) {
                   setState(() {
@@ -140,8 +144,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           user?.displayName?.isNotEmpty == true
                               ? user!.displayName![0].toUpperCase()
                               : user?.email?.isNotEmpty == true
-                                  ? user!.email![0].toUpperCase()
-                                  : 'G',
+                              ? user!.email![0].toUpperCase()
+                              : 'G',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
@@ -177,7 +181,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ],
               ),
             ),
-            // ----- Navigation Items (Profile, Access Manager, About) -----
+            // ----- Navigation Items -----
             Expanded(
               child: Column(
                 children: [
@@ -185,7 +189,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: ListView(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       children: [
-                        // --- Profile (now navigates to ProfileScreen) ---
                         _buildDrawerTile(
                           context,
                           icon: Icons.person_outline,
@@ -216,8 +219,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           label: 'About',
                           onTap: () {
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('About page coming soon!')),
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const AboutScreen(),
+                              ),
                             );
                           },
                         ),
@@ -237,6 +243,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         onTap: () async {
                           Navigator.pop(context);
                           await ref.read(authStateProvider.notifier).signOut();
+                          // ✅ Force navigation to login
+                          context.go('/login');
                         },
                       ),
                     ],
