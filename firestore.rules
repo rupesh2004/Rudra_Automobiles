@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn()
+        && request.auth.token.email.lower() == 'bhosalerupesh67@gmail.com';
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && (
+        isSuperAdmin()
+        || !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive != false
+      );
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.isActive == true
+        && request.resource.data.role in ['user', 'superAdmin'];
+      allow update: if isSignedIn() && (
+        (
+          request.auth.uid == userId
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['role', 'isActive', 'accessRevokedAt', 'accessRevokedBy'])
+        )
+        || isSuperAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    match /vehicles/{document=**} {
+      allow read, write: if isActiveUser();
+    }
+
+    match /customers/{document=**} {
+      allow read, write: if isActiveUser();
+    }
+
+    match /services/{document=**} {
+      allow read, write: if isActiveUser();
+    }
+  }
+}

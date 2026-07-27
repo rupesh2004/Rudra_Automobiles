@@ -2,10 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
+import '../../../core/constants/admin_constants.dart';
+import '../../../core/repositories/access_manager_repository.dart';
 import '../../../core/repositories/auth_repository.dart';
+import '../../../core/services/access_manager_service.dart';
 import '../../../core/services/auth_service.dart';
 
-// 1. Dependency providers
 final authServiceProvider = Provider<AuthService>((ref) => AuthService());
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -13,7 +16,14 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(service);
 });
 
-// 2. Auth state class
+final accessManagerServiceProvider =
+    Provider<AccessManagerService>((ref) => AccessManagerService());
+
+final accessManagerRepositoryProvider = Provider<AccessManagerRepository>((ref) {
+  final service = ref.read(accessManagerServiceProvider);
+  return AccessManagerRepository(service);
+});
+
 class AuthState {
   final User? user;
   final bool isLoading;
@@ -30,12 +40,31 @@ class AuthState {
   }
 }
 
-// 3. StateNotifier
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
   AuthNotifier(this._repository) : super(const AuthState()) {
-    _repository.authStateChanges.listen((user) {
+    _repository.authStateChanges.listen((user) async {
+      if (user != null) {
+        try {
+          await _repository.validateCurrentUserAccess(user);
+        } on FirebaseAuthException catch (e) {
+          state = state.copyWith(
+            user: null,
+            isLoading: false,
+            error: e.message ?? 'Access denied.',
+          );
+          return;
+        } catch (_) {
+          await _repository.signOut();
+          state = state.copyWith(
+            user: null,
+            isLoading: false,
+            error: 'Your access has been revoked. Contact the administrator.',
+          );
+          return;
+        }
+      }
       state = state.copyWith(user: user, isLoading: false, error: null);
     });
   }
@@ -44,6 +73,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       await _repository.signInWithEmailPassword(email, password);
+    } on FirebaseAuthException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: e.message ?? e.code,
+      );
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
@@ -84,13 +118,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 }
 
-// 4. StateNotifierProvider
 final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final repo = ref.read(authRepositoryProvider);
   return AuthNotifier(repo);
 });
 
-// 5. Provider to fetch current user data from Firestore
+final isSuperAdminProvider = Provider<bool>((ref) {
+  final user = ref.watch(authStateProvider).user;
+  return isSuperAdminEmail(user?.email);
+});
+
 final currentUserProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final user = ref.watch(authStateProvider).user;
   if (user == null) return null;

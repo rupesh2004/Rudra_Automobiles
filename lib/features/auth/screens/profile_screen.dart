@@ -35,7 +35,7 @@ class ProfileScreen extends ConsumerWidget {
                   }
                 },
                 loading: () {},
-                error: (_, __) {},
+                error: (_, _) {},
               );
             },
           ),
@@ -57,7 +57,7 @@ class ProfileScreen extends ConsumerWidget {
                     children: [
                       CircleAvatar(
                         radius: 60,
-                        backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                        backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                         child: Text(
                           (data['name'] ?? 'G')[0].toUpperCase(),
                           style: const TextStyle(
@@ -77,7 +77,7 @@ class ProfileScreen extends ConsumerWidget {
                       Text(
                         data['email'] ?? user?.email ?? '',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                             ),
                       ),
                     ],
@@ -182,7 +182,7 @@ class ProfileScreen extends ConsumerWidget {
                   label,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -200,7 +200,7 @@ class ProfileScreen extends ConsumerWidget {
 
   Widget _buildDivider(BuildContext context) {
     return Divider(
-      color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
       height: 1,
       thickness: 1,
     );

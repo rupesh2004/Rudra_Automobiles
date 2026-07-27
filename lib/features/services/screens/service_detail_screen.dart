@@ -9,7 +9,6 @@ import 'package:rudra_autmobiles/features/vehicles/models/vehicle_model.dart';
 import '../../../core/services/pdf_service.dart';
 import '../../../features/vehicles/providers/vehicle_provider.dart';
 import '../models/service_model.dart';
-import '../providers/service_provider.dart';
 import 'edit_service_screen.dart';
 
 class ServiceDetailScreen extends ConsumerStatefulWidget {

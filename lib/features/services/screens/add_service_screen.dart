@@ -6,7 +6,6 @@
   import 'package:image_picker/image_picker.dart';
   import 'package:image/image.dart' as img;
   import 'package:path_provider/path_provider.dart';
-  import 'package:dio/dio.dart';
   import '../../../core/services/cloudinary_service.dart';
   import '../models/service_model.dart';
   import '../providers/service_provider.dart';

@@ -1,8 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../auth/screens/profile_screen.dart'; // ✅ import profile screen
+import '../../auth/screens/profile_screen.dart';
 import '../../vehicles/widgets/vehicle_list.dart';
 import '../../vehicles/widgets/add_vehicle_form.dart';
 
@@ -30,6 +30,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = ref.watch(authStateProvider).user;
+    final isSuperAdmin = ref.watch(isSuperAdminProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -44,7 +45,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   hintText: 'Search by car number or owner name...',
                   border: InputBorder.none,
                   hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                   prefixIcon: Icon(Icons.search, color: theme.colorScheme.primary),
                 ),
@@ -125,7 +126,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   Text(
                     'CARE FOR YOUR DRIVE',
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: Colors.white.withOpacity(0.8),
+                      color: Colors.white.withValues(alpha: 0.8),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -134,7 +135,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: Colors.white.withOpacity(0.2),
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
                         child: Text(
                           user?.displayName?.isNotEmpty == true
                               ? user!.displayName![0].toUpperCase()
@@ -164,7 +165,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             Text(
                               user?.email ?? '',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.white.withOpacity(0.8),
+                                color: Colors.white.withValues(alpha: 0.8),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -199,17 +200,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             );
                           },
                         ),
-                        _buildDrawerTile(
-                          context,
-                          icon: Icons.admin_panel_settings_outlined,
-                          label: 'Access Manager',
-                          onTap: () {
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Access Manager coming soon!')),
-                            );
-                          },
-                        ),
+                        if (isSuperAdmin)
+                          _buildDrawerTile(
+                            context,
+                            icon: Icons.admin_panel_settings_outlined,
+                            label: 'Access Manager',
+                            onTap: () {
+                              Navigator.pop(context);
+                              context.push('/access-manager');
+                            },
+                          ),
                         _buildDrawerTile(
                           context,
                           icon: Icons.info_outline,
@@ -252,7 +252,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 child: Text(
                   'Version 1.0.0\n© ${DateTime.now().year} Rudra Automobiles',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.5),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -311,8 +311,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-      hoverColor: theme.colorScheme.primary.withOpacity(0.05),
-      splashColor: theme.colorScheme.primary.withOpacity(0.1),
+      hoverColor: theme.colorScheme.primary.withValues(alpha: 0.05),
+      splashColor: theme.colorScheme.primary.withValues(alpha: 0.1),
     );
   }
 }

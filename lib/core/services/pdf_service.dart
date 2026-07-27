@@ -223,7 +223,7 @@ class PdfService {
                           pw.Padding(padding: const pw.EdgeInsets.all(6), child: pw.Text('${(part['price'] as double) * (part['quantity'] as int)}', textAlign: pw.TextAlign.right)),
                         ],
                       );
-                    }).toList(),
+                    }),
                   ],
                 ),
                 pw.SizedBox(height: 8),
