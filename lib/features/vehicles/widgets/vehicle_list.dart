@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rudra_autmobiles/features/vehicles/models/vehicle_model.dart';
 import '../providers/vehicle_provider.dart';
 import '../screens/vehicle_detail_screen.dart';
 
 class VehicleList extends ConsumerWidget {
-  const VehicleList({super.key});
+  final String? searchQuery;
+
+  const VehicleList({super.key, this.searchQuery});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -13,7 +16,17 @@ class VehicleList extends ConsumerWidget {
 
     return vehicleStream.when(
       data: (vehicles) {
-        if (vehicles.isEmpty) {
+        // Filter vehicles based on search query (case-insensitive)
+        List<Vehicle> filteredVehicles = vehicles;
+        if (searchQuery != null && searchQuery!.isNotEmpty) {
+          final query = searchQuery!.toLowerCase();
+          filteredVehicles = vehicles.where((v) {
+            return v.carNumber.toLowerCase().contains(query) ||
+                v.ownerName.toLowerCase().contains(query);
+          }).toList();
+        }
+
+        if (filteredVehicles.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -21,31 +34,36 @@ class VehicleList extends ConsumerWidget {
                 Icon(
                   Icons.hourglass_empty,
                   size: 80,
-                  color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                  color: theme.colorScheme.primary.withOpacity(0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'No vehicles added yet.',
+                  searchQuery != null && searchQuery!.isNotEmpty
+                      ? 'No vehicles match your search.'
+                      : 'No vehicles added yet.',
                   style: theme.textTheme.headlineSmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    color: theme.colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Tap "Add Vehicle" to get started.',
+                  searchQuery != null && searchQuery!.isNotEmpty
+                      ? 'Try a different search term.'
+                      : 'Tap "Add Vehicle" to get started.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                    color: theme.colorScheme.onSurface.withOpacity(0.4),
                   ),
                 ),
               ],
             ),
           );
         }
+
         return ListView.builder(
           padding: const EdgeInsets.all(8),
-          itemCount: vehicles.length,
+          itemCount: filteredVehicles.length,
           itemBuilder: (context, index) {
-            final vehicle = vehicles[index];
+            final vehicle = filteredVehicles[index];
             return Card(
               margin: const EdgeInsets.symmetric(vertical: 6),
               elevation: 2,
@@ -60,7 +78,7 @@ class VehicleList extends ConsumerWidget {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    color: theme.colorScheme.primary.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -78,7 +96,7 @@ class VehicleList extends ConsumerWidget {
                 subtitle: Text(
                   vehicle.ownerName,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
                 ),
                 trailing: IconButton(
@@ -141,7 +159,7 @@ class VehicleList extends ConsumerWidget {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'Cancel',
-              style: TextStyle(color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
+              style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.7)),
             ),
           ),
           TextButton(

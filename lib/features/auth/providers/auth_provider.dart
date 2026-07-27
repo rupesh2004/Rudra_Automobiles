@@ -1,4 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';  // ← correct import
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import '../../../core/repositories/auth_repository.dart';
@@ -87,4 +88,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
 final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final repo = ref.read(authRepositoryProvider);
   return AuthNotifier(repo);
+});
+
+// 5. Provider to fetch current user data from Firestore
+final currentUserProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final user = ref.watch(authStateProvider).user;
+  if (user == null) return null;
+  final firestore = FirebaseFirestore.instance;
+  final doc = await firestore.collection('users').doc(user.uid).get();
+  if (doc.exists) {
+    return doc.data();
+  }
+  return null;
 });

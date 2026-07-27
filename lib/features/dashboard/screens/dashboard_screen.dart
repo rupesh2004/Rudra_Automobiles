@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/screens/profile_screen.dart'; // ✅ import profile screen
 import '../../vehicles/widgets/vehicle_list.dart';
 import '../../vehicles/widgets/add_vehicle_form.dart';
 
@@ -13,32 +14,254 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  String _searchQuery = '';
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final user = ref.watch(authStateProvider).user;
 
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
         backgroundColor: theme.colorScheme.surface,
-        title: Text(
-          'Dashboard',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.primary,
-          ),
-        ),
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Search by car number or owner name...',
+                  border: InputBorder.none,
+                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  ),
+                  prefixIcon: Icon(Icons.search, color: theme.colorScheme.primary),
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value.trim();
+                  });
+                },
+                style: theme.textTheme.titleMedium,
+              )
+            : Text(
+                'Dashboard',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await ref.read(authStateProvider.notifier).signOut();
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: () {
+              setState(() {
+                if (_isSearching) {
+                  _isSearching = false;
+                  _searchController.clear();
+                  _searchQuery = '';
+                  _searchFocusNode.unfocus();
+                } else {
+                  _isSearching = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _searchFocusNode.requestFocus();
+                  });
+                }
+              });
             },
-            tooltip: 'Logout',
+            tooltip: _isSearching ? 'Close search' : 'Search',
           ),
         ],
       ),
-      body: const VehicleList(),
+      drawer: Drawer(
+        width: 300,
+        child: Column(
+          children: [
+            // ----- Header -----
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.colorScheme.primary,
+                    theme.colorScheme.secondary,
+                  ],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'RUDRA',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  Text(
+                    'AUTOMOBILES',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'CARE FOR YOUR DRIVE',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: Colors.white.withOpacity(0.8),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: Colors.white.withOpacity(0.2),
+                        child: Text(
+                          user?.displayName?.isNotEmpty == true
+                              ? user!.displayName![0].toUpperCase()
+                              : user?.email?.isNotEmpty == true
+                                  ? user!.email![0].toUpperCase()
+                                  : 'G',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user?.displayName ?? 'Garage Owner',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              user?.email ?? '',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white.withOpacity(0.8),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // ----- Navigation Items (Profile, Access Manager, About) -----
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      children: [
+                        // --- Profile (now navigates to ProfileScreen) ---
+                        _buildDrawerTile(
+                          context,
+                          icon: Icons.person_outline,
+                          label: 'Profile',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ProfileScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        _buildDrawerTile(
+                          context,
+                          icon: Icons.admin_panel_settings_outlined,
+                          label: 'Access Manager',
+                          onTap: () {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Access Manager coming soon!')),
+                            );
+                          },
+                        ),
+                        _buildDrawerTile(
+                          context,
+                          icon: Icons.info_outline,
+                          label: 'About',
+                          onTap: () {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('About page coming soon!')),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  // ----- Logout (pushed to bottom) -----
+                  Column(
+                    children: [
+                      const Divider(thickness: 1, indent: 16, endIndent: 16),
+                      _buildDrawerTile(
+                        context,
+                        icon: Icons.logout,
+                        label: 'Logout',
+                        iconColor: Colors.red,
+                        textColor: Colors.red,
+                        onTap: () async {
+                          Navigator.pop(context);
+                          await ref.read(authStateProvider.notifier).signOut();
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // ----- Footer -----
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              width: double.infinity,
+              child: Center(
+                child: Text(
+                  'Version 1.0.0\n© ${DateTime.now().year} Rudra Automobiles',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.5),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: VehicleList(searchQuery: _searchQuery),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           Navigator.push(
@@ -61,6 +284,35 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         foregroundColor: theme.colorScheme.onPrimary,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  Widget _buildDrawerTile(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color? iconColor,
+    Color? textColor,
+  }) {
+    final theme = Theme.of(context);
+    return ListTile(
+      leading: Icon(
+        icon,
+        color: iconColor ?? theme.colorScheme.primary,
+        size: 24,
+      ),
+      title: Text(
+        label,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: textColor ?? theme.colorScheme.onSurface,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+      hoverColor: theme.colorScheme.primary.withOpacity(0.05),
+      splashColor: theme.colorScheme.primary.withOpacity(0.1),
     );
   }
 }
