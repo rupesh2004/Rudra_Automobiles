@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import 'sign_up_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -300,7 +301,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   alignment: Alignment.centerRight,
                                   child: TextButton(
                                     onPressed: () {
-                                      context.pushNamed('forgot-password');
+                                      // REPLACED: context.pushNamed('forgot-password');
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const ForgotPasswordScreen(),
+                                        ),
+                                      );
                                     },
                                     style: TextButton.styleFrom(
                                       foregroundColor:
@@ -377,7 +384,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                     ),
                                     TextButton(
                                       onPressed: () {
-                                        context.pushNamed('sign-up');
+                                        // REPLACED: context.pushNamed('sign-up');
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => const SignUpScreen(),
+                                          ),
+                                        );
                                       },
                                       style: TextButton.styleFrom(
                                         foregroundColor: theme.colorScheme.primary,

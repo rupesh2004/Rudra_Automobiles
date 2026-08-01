@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rudra_autmobiles/features/vehicles/models/vehicle_model.dart';
+// ✅ Use relative import to avoid case‑sensitivity issues
+import '../models/vehicle_model.dart';
 import '../providers/vehicle_provider.dart';
 import '../screens/vehicle_detail_screen.dart';
 

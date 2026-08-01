@@ -1,11 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import 'edit_profile_screen.dart';
+import 'login_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -52,7 +51,7 @@ class ProfileScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Avatar & Name
+                // Avatar & Name (unchanged)
                 Center(
                   child: Column(
                     children: [
@@ -72,14 +71,14 @@ class ProfileScreen extends ConsumerWidget {
                       Text(
                         data['name'] ?? 'Garage Owner',
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text(
                         data['email'] ?? user?.email ?? '',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
                       ),
                     ],
                   ),
@@ -108,8 +107,8 @@ class ProfileScreen extends ConsumerWidget {
                           'Joined On',
                           data['createdAt'] != null
                               ? DateFormat('dd/MM/yyyy').format(
-                                  (data['createdAt'] as Timestamp).toDate(),
-                                )
+                            (data['createdAt'] as Timestamp).toDate(),
+                          )
                               : 'N/A',
                         ),
                       ],
@@ -249,6 +248,7 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
+  // ---------- UPDATED LOGOUT ----------
   void _logout(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -269,9 +269,13 @@ class ProfileScreen extends ConsumerWidget {
     );
     if (confirmed == true) {
       await ref.read(authStateProvider.notifier).signOut();
-      // ✅ Force navigation to login
+      // ✅ Clear the entire navigation stack and go to LoginScreen
       if (context.mounted) {
-        context.go('/login');
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false, // removes all previous routes
+        );
       }
     }
   }

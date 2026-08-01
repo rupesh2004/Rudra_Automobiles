@@ -1,9 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:rudra_autmobiles/features/about/screens/about_screen.dart';
+import 'package:rudra_autmobiles/features/access_manager/screens/access_manager_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/screens/profile_screen.dart';
+// ✅ LoginScreen import may still be needed if used elsewhere, but not for logout
+import '../../auth/screens/login_screen.dart';
 import '../../vehicles/widgets/vehicle_list.dart';
 import '../../vehicles/widgets/add_vehicle_form.dart';
 
@@ -39,34 +43,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         backgroundColor: theme.colorScheme.surface,
         title: _isSearching
             ? TextField(
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: 'Search by car number or owner name...',
-                  border: InputBorder.none,
-                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value.trim();
-                  });
-                },
-                style: theme.textTheme.titleMedium,
-              )
+          controller: _searchController,
+          focusNode: _searchFocusNode,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'Search by car number or owner name...',
+            border: InputBorder.none,
+            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            ),
+            prefixIcon: Icon(
+              Icons.search,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          onChanged: (value) {
+            setState(() {
+              _searchQuery = value.trim();
+            });
+          },
+          style: theme.textTheme.titleMedium,
+        )
             : Text(
-                'Dashboard',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
+          'Dashboard',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+          ),
+        ),
         actions: [
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
@@ -210,7 +214,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             label: 'Access Manager',
                             onTap: () {
                               Navigator.pop(context);
-                              context.push('/access-manager');
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                  const AccessManagerScreen(),
+                                ),
+                              );
                             },
                           ),
                         _buildDrawerTile(
@@ -241,10 +251,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         iconColor: Colors.red,
                         textColor: Colors.red,
                         onTap: () async {
-                          Navigator.pop(context);
+                          Navigator.pop(context); // close drawer
                           await ref.read(authStateProvider.notifier).signOut();
-                          // ✅ Force navigation to login
-                          context.go('/login');
                         },
                       ),
                     ],
@@ -296,13 +304,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildDrawerTile(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    Color? iconColor,
-    Color? textColor,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        required VoidCallback onTap,
+        Color? iconColor,
+        Color? textColor,
+      }) {
     final theme = Theme.of(context);
     return ListTile(
       leading: Icon(

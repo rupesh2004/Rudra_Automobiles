@@ -114,7 +114,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> signOut() async {
     state = state.copyWith(isLoading: true);
-    await _repository.signOut();
+    try {
+      await FirebaseAuth.instance.signOut();
+      state = AuthState(user: null, isLoading: false);
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
   }
 }
 

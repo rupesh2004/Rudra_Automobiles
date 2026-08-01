@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+// ❌ Removed: import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+// ✅ Add the actual LoginScreen import (adjust the path to match your project)
+import 'login_screen.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -316,10 +318,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
           ),
           const SizedBox(height: 12),
 
-          // Back to login
+          // Back to login – 🔁 REPLACED with Navigator
           TextButton(
             onPressed: () {
-              context.goNamed('login');
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
             },
             style: TextButton.styleFrom(
               foregroundColor: theme.colorScheme.primary,
@@ -362,7 +367,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
         const SizedBox(height: 24),
         ElevatedButton(
           onPressed: () {
-            context.goNamed('login');
+            // 🔁 REPLACED with Navigator
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            );
           },
           style: ElevatedButton.styleFrom(
             minimumSize: const Size(double.infinity, 56),

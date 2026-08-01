@@ -1,12 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/admin_constants.dart';
 import '../../../core/models/app_user_model.dart';
 import '../providers/access_manager_provider.dart';
+import '../../dashboard/screens/dashboard_screen.dart';
 
 class AccessManagerScreen extends ConsumerStatefulWidget {
   const AccessManagerScreen({super.key});
@@ -165,19 +165,19 @@ class _AccessManagerScreenState extends ConsumerState<AccessManagerScreen> {
     );
   }
 
-  // ---- Confirmation Dialogs ----
+  // ---- Confirmation Dialogs (unchanged) ----
   Future<void> _confirmRevoke(
-    BuildContext context,
-    WidgetRef ref,
-    AppUser user,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      AppUser user,
+      ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Revoke Access'),
         content: Text(
           'Revoke access for ${user.name} (${user.email})?\n\n'
-          'They will be signed out and unable to log in again until access is restored.',
+              'They will be signed out and unable to log in again until access is restored.',
         ),
         actions: [
           TextButton(
@@ -198,10 +198,10 @@ class _AccessManagerScreenState extends ConsumerState<AccessManagerScreen> {
   }
 
   Future<void> _confirmRestore(
-    BuildContext context,
-    WidgetRef ref,
-    AppUser user,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      AppUser user,
+      ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -228,17 +228,17 @@ class _AccessManagerScreenState extends ConsumerState<AccessManagerScreen> {
   }
 
   Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    AppUser user,
-  ) async {
+      BuildContext context,
+      WidgetRef ref,
+      AppUser user,
+      ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Permanently Delete User'),
         content: Text(
           'Permanently delete ${user.name} (${user.email})?\n\n'
-          'This action cannot be undone. Their account will be removed from entire database.',
+              'This action cannot be undone. Their account will be removed from entire database.',
         ),
         actions: [
           TextButton(
@@ -261,8 +261,6 @@ class _AccessManagerScreenState extends ConsumerState<AccessManagerScreen> {
     }
   }
 }
-
-// ----- Enhanced User Card (unchanged) -----
 class _UserCard extends StatelessWidget {
   final AppUser user;
   final bool isProtected;
@@ -432,7 +430,6 @@ class _UserCard extends StatelessWidget {
   }
 }
 
-// ----- Status Chip (unchanged) -----
 class _StatusChip extends StatelessWidget {
   final AppUser user;
 
@@ -469,7 +466,6 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-// ----- Access Denied Screen (unchanged) -----
 class AccessDeniedScreen extends StatelessWidget {
   const AccessDeniedScreen({super.key});
 
@@ -510,7 +506,12 @@ class AccessDeniedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                onPressed: () => context.go('/dashboard'),
+                onPressed: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DashboardScreen()),
+                  );
+                },
                 icon: const Icon(Icons.dashboard),
                 label: const Text('Back to Dashboard'),
                 style: FilledButton.styleFrom(

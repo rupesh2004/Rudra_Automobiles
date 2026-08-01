@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import 'login_screen.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
@@ -571,7 +571,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                           ),
                           TextButton(
                             onPressed: () {
-                              context.goNamed('login');
+                              // REPLACED: context.goNamed('login');
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginScreen(),
+                                ),
+                              );
                             },
                             style: TextButton.styleFrom(
                               foregroundColor: theme.colorScheme.primary,

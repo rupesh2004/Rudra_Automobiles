@@ -142,15 +142,15 @@ class _ServiceDetailScreenState extends ConsumerState<ServiceDetailScreen> {
       ),
       floatingActionButton: _isGeneratingInvoice
           ? const FloatingActionButton(
-              onPressed: null,
-              child: CircularProgressIndicator(color: Colors.white),
-            )
+        onPressed: null,
+        child: CircularProgressIndicator(color: Colors.white),
+      )
           : FloatingActionButton.extended(
-              onPressed: () => _generateAndOpenInvoice(context, vehicleAsync),
-              icon: const Icon(Icons.receipt_long),
-              label: const Text('Invoice'),
-              backgroundColor: theme.colorScheme.primary,
-            ),
+        onPressed: () => _generateAndOpenInvoice(context, vehicleAsync as AsyncValue<Vehicle?>),
+        icon: const Icon(Icons.receipt_long),
+        label: const Text('Invoice'),
+        backgroundColor: theme.colorScheme.primary,
+      ),
     );
   }
 
@@ -371,10 +371,10 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 onPressed: _isSaving ? null : () => _saveAndOpenImage(context),
                 icon: _isSaving
                     ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
                     : const Icon(Icons.open_in_browser),
                 label: _isSaving ? const Text('Saving...') : const Text('Open & Save'),
                 backgroundColor: Colors.blue,
