@@ -32,4 +32,18 @@ class ServiceRepository {
   Future<void> deleteService(String id) async {
     await _firestore.collection('services').doc(id).delete();
   }
+  // ─── Delete all services older than 1 year for a specific vehicle ───
+  Future<void> deleteOldServices(String vehicleId, DateTime cutoff) async {
+    final query = await _firestore
+        .collection('services')
+        .where('vehicleId', isEqualTo: vehicleId)
+        .where('dateArrival', isLessThan: cutoff)
+        .get();
+
+    final batch = _firestore.batch();
+    for (var doc in query.docs) {
+      batch.delete(doc.reference);
+    }
+    await batch.commit();
+  }
 }

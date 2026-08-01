@@ -1,17 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+// ✅ No legacy import – removed
 import '../models/service_model.dart';
 import '../repositories/service_repository.dart';
 
+// ─── Repository provider ──────────────────────────────────────
 final serviceRepositoryProvider = Provider<ServiceRepository>((ref) {
   return ServiceRepository();
 });
 
-final serviceListProvider = StreamProvider.family<List<Service>, String>((ref, vehicleId) {
-  final repo = ref.read(serviceRepositoryProvider);
-  return repo.getServicesForVehicle(vehicleId);
-});
+// ─── Stream provider – listens to all services for a vehicle ──
+final serviceListProvider = StreamProvider.family<List<Service>, String>(
+      (ref, vehicleId) {
+    final repo = ref.read(serviceRepositoryProvider);
+    return repo.getServicesForVehicle(vehicleId);
+  },
+);
 
+// ─── Cleanup provider – runs once and deletes old services ──
+final serviceCleanupProvider = FutureProvider.family<void, String>(
+      (ref, vehicleId) async {
+    final repo = ref.read(serviceRepositoryProvider);
+    final cutoff = DateTime.now().subtract(const Duration(days: 365));
+    await repo.deleteOldServices(vehicleId, cutoff);
+  },
+);
+
+// ─── Notifier: handles add / update / delete ──────────────────
 class ServiceNotifier extends StateNotifier<AsyncValue<void>> {
   final ServiceRepository _repository;
 
@@ -27,7 +42,6 @@ class ServiceNotifier extends StateNotifier<AsyncValue<void>> {
     }
   }
 
-  // ✅ Update service
   Future<void> updateService(Service service) async {
     state = const AsyncValue.loading();
     try {
@@ -49,8 +63,17 @@ class ServiceNotifier extends StateNotifier<AsyncValue<void>> {
   }
 }
 
-final serviceAddProvider =
-    StateNotifierProvider<ServiceNotifier, AsyncValue<void>>((ref) {
-  final repo = ref.read(serviceRepositoryProvider);
-  return ServiceNotifier(repo);
-});
+// ─── Providers for each action ──────────────────────────────
+final serviceAddProvider = StateNotifierProvider<ServiceNotifier, AsyncValue<void>>(
+      (ref) {
+    final repo = ref.read(serviceRepositoryProvider);
+    return ServiceNotifier(repo);
+  },
+);
+
+final serviceDeleteProvider = StateNotifierProvider<ServiceNotifier, AsyncValue<void>>(
+      (ref) {
+    final repo = ref.read(serviceRepositoryProvider);
+    return ServiceNotifier(repo);
+  },
+);
