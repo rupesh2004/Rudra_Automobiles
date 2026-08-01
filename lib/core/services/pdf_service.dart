@@ -1,10 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:intl/intl.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:printing/printing.dart';
 
 class PdfService {
   static Future<File> generateInvoice({
@@ -24,11 +23,11 @@ class PdfService {
     required double labourCharges,
     required double total,
     required String? remarks,
+    Uint8List? logoImage,
+    Uint8List? stampImage,
+    String? garageInstaAccount, // <-- NEW
   }) async {
     final pdf = pw.Document();
-
-    // Load emoji font (not used for emojis now, but kept as fallback if any)
-    final emojiFont = await PdfGoogleFonts.notoColorEmoji();
 
     final primary = PdfColors.blue;
     final secondary = PdfColors.grey700;
@@ -47,52 +46,72 @@ class PdfService {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                // --- Header ---
+                // --- Header (always text, never replaced) ---
                 pw.Row(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    // Left side: logo (optional) + brand text
+                    pw.Row(
                       children: [
-                        pw.Text(
-                          'RUDRA',
-                          style: pw.TextStyle(
-                            fontSize: 32,
-                            fontWeight: pw.FontWeight.bold,
-                            color: primary,
-                            letterSpacing: 2,
+                        if (logoImage != null)
+                          pw.Image(
+                            pw.MemoryImage(logoImage),
+                            width: 50,
+                            height: 50,
+                            fit: pw.BoxFit.contain,
                           ),
-                        ),
-                        pw.Text(
-                          'AUTOMOBILES',
-                          style: pw.TextStyle(
-                            fontSize: 18,
-                            fontWeight: pw.FontWeight.bold,
-                            color: primary,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        pw.Text(
-                          'CARE FOR YOUR DRIVE',
-                          style: pw.TextStyle(
-                            fontSize: 12,
-                            fontWeight: pw.FontWeight.bold,
-                            color: secondary,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        pw.SizedBox(height: 4),
-                        pw.Text(
-                          garageAddress,
-                          style: pw.TextStyle(fontSize: 10, color: secondary),
-                        ),
-                        pw.Text(
-                          'Phone: $garagePhone',
-                          style: pw.TextStyle(fontSize: 10, color: secondary),
+                        if (logoImage != null) pw.SizedBox(width: 8),
+                        pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(
+                              'RUDRA',
+                              style: pw.TextStyle(
+                                fontSize: 32,
+                                fontWeight: pw.FontWeight.bold,
+                                color: primary,
+                                letterSpacing: 2,
+                              ),
+                            ),
+                            pw.Text(
+                              'AUTOMOBILES',
+                              style: pw.TextStyle(
+                                fontSize: 18,
+                                fontWeight: pw.FontWeight.bold,
+                                color: primary,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            pw.Text(
+                              'CARE FOR YOUR DRIVE',
+                              style: pw.TextStyle(
+                                fontSize: 12,
+                                fontWeight: pw.FontWeight.bold,
+                                color: secondary,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            pw.SizedBox(height: 4),
+                            pw.Text(
+                              garageAddress,
+                              style: pw.TextStyle(fontSize: 10, color: secondary),
+                            ),
+                            pw.Text(
+                              'Phone: $garagePhone',
+                              style: pw.TextStyle(fontSize: 10, color: secondary),
+                            ),
+                            // ----- NEW: Instagram handle (if provided) -----
+                            if (garageInstaAccount != null && garageInstaAccount.isNotEmpty)
+                              pw.Text(
+                                'Instagram: @$garageInstaAccount',
+                                style: pw.TextStyle(fontSize: 10, color: secondary),
+                              ),
+                          ],
                         ),
                       ],
                     ),
+                    // Right side: Invoice label
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
@@ -266,16 +285,27 @@ class PdfService {
                 pw.Divider(thickness: 1, color: borderColor),
                 pw.SizedBox(height: 8),
 
-                // --- Footer ---
-                pw.Center(
-                  child: pw.Text(
-                    'Thank you for your business!',
-                    style: pw.TextStyle(
-                      fontSize: 12,
-                      fontStyle: pw.FontStyle.italic,
-                      color: secondary,
+                // --- Footer: Thank you + Stamp ---
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Expanded(
+                      child: pw.Text(
+                        'Thank you for your business!',
+                        style: pw.TextStyle(
+                          fontSize: 12,
+                          fontStyle: pw.FontStyle.italic,
+                          color: secondary,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (stampImage != null)
+                      pw.Image(
+                        pw.MemoryImage(stampImage),
+                        width: 80,
+                        height: 80,
+                      ),
+                  ],
                 ),
                 pw.SizedBox(height: 4),
                 pw.Center(

@@ -50,3 +50,4 @@ flutter:
     - .env
     - assets/images/logo.png
     - assets/images/owner_logo.png
+    - assets/images/stamp.png
